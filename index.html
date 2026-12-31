@@ -587,7 +587,7 @@ MONTHS.forEach((name, m) => {
       if(f.wt) el.classList.add('wt');
       const dn = document.createElement('b');
       dn.className = 'dn';
-      dn.textContent = i + 1;
+      dn.textContent = new Date(d0 + i * MS_DAY).getUTCDate();
       el.appendChild(dn);
       const bds = collectBadges(i);
       if(bds.length){
