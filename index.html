@@ -73,6 +73,29 @@ body::before{
   background:var(--card);color:var(--tx);font-size:15px;cursor:pointer;
 }
 #ctrl button:hover{background:rgba(255,255,255,.09)}
+#ctrl button.tbtn{width:auto;padding:0 10px;font-size:12px;font-weight:600}
+#ovl{position:fixed;inset:0;background:rgba(5,7,10,.6);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:60}
+#ovl.open{display:flex}
+#modal{width:min(560px,92vw);max-height:82vh;overflow:auto;background:var(--bg1);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+#mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+#mtitle{font-size:15px;font-weight:800}
+#mx{background:none;border:none;color:var(--mut);font-size:15px;cursor:pointer}
+#mbody textarea{width:100%;min-height:90px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:9px;color:var(--tx);font:500 13px 'ManropeX',sans-serif;padding:9px 10px;resize:vertical;box-sizing:border-box}
+#mbody input:not([type=checkbox]){flex:1;min-width:0;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:9px;color:var(--tx);font:500 13px 'ManropeX',sans-serif;padding:8px 10px}
+.erow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.edit{margin-top:2px}
+.edit > input{width:100%;box-sizing:border-box}
+.pal{display:flex;gap:7px;margin:9px 0 2px}
+.pc{width:18px;height:18px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.pc.on{border-color:#fff}
+.pc.work{background:var(--blue)}.pc.personal{background:var(--gray)}.pc.health{background:var(--green)}.pc.youtube{background:var(--red)}.pc.practice{background:var(--violet)}.pc.deadline{background:var(--amber)}.pc.free{background:var(--teal)}.pc.anchor{background:var(--gold)}
+.nrow{display:flex;gap:10px;padding:7px 2px;border-bottom:1px solid var(--hair);font-size:13px}
+.nd{color:var(--faint);font-size:11px;white-space:nowrap;padding-top:1px}
+.irow{display:flex;gap:9px;align-items:flex-start;padding:6px 2px;border-bottom:1px solid var(--hair);font-size:13px;cursor:pointer}
+.irow.done span{text-decoration:line-through;opacity:.5}
+.irow input{margin-top:2px}
+/* строка с локальной правкой пользователя */
+.hrow.ovr{box-shadow:inset 0 0 0 1px rgba(110,168,255,.35)}
 /* ---------- сцена ---------- */
 #stage{position:absolute;top:54px;left:0;right:0;bottom:0;overflow:hidden;z-index:1;touch-action:none}
 #stage::after{
@@ -257,6 +280,8 @@ body::before{
     <span class="lg"><span class="sw s"></span>сон · резерв</span>
   </div>
   <div id="ctrl">
+    <button id="bNotes" class="tbtn" title="Быстрый блокнот">Блокнот</button>
+    <button id="bInbox" class="tbtn" title="Дела без дат и прочее вне расписания">Дела</button>
     <button id="mnav" title="Панель">☰</button>
     <button id="zout" title="Меньше">−</button>
     <button id="zhome" title="Весь год">⌂</button>
@@ -269,6 +294,12 @@ body::before{
   <div id="side">
     <div id="crumbs"></div>
     <div id="panel"></div>
+  </div>
+  <div id="ovl">
+    <div id="modal">
+      <div id="mh"><span id="mtitle"></span><button id="mx" title="Закрыть">✕</button></div>
+      <div id="mbody"></div>
+    </div>
   </div>
 </div>
 <script>
@@ -427,7 +458,15 @@ window.YEAR_DATA = {
     "1": "Стройка. Знания из курса превращаются в кейсы и деньги. 140 пройден. Май проверяет выдержку, не силу.",
     "2": "Плато и кадры. 130 на весах, аппетит ниже, дни длинные — канал набирает ритм. Результат почти не виден, он накапливается.",
     "3": "Сбор. 120, упаковка, цены, стабильный канал. Год доделан почти целиком."
-  }
+  },
+
+  // Дела без дат — живой список (виден в кнопке «Дела»; пополняется Константином и Моно)
+  inbox: [
+    "Записаться: МРТ позвоночника + челюстного сустава, невролог — дат нет",
+    "Взять телефон Елены и Натальи (Иван)",
+    "Параметры блога — не определены",
+    "Партнёрство Musicheads: 1–2 сильных кейса + аппарат, demo для реги"
+  ]
 };
 
 </script>
@@ -822,10 +861,12 @@ function hourRowsFor(i){
 }
 function renderDay(i){
   markSel(i);
+  curDay = i;
   const f = dayFlags(i);
   const dow = dowOf(i);
   const evs = eventMap[f.ds] || [];
   const rows = hourRowsFor(i);
+  applyDayOv(rows, f.ds);
   const cr = D.courses.find(c => f.ds >= c.start && f.ds <= c.end);
 
   let chips = '';
@@ -841,7 +882,8 @@ function renderDay(i){
 
   if(rows.length){
     h += '<div class="sec">Расписание</div>';
-    rows.forEach(r => { h += '<div class="hrow' + (r.k === 'sleep' ? ' sl' : '') + (r.blk ? ' blk ' + r.blk : '') + (r.ev ? ' ev' : '') + '"><i class="hd ' + r.k + '"></i><span class="ht">' + r.t + '</span><span>' + esc(r.e) + '</span></div>'; });
+    rows.forEach(r => { h += '<div class="hrow' + (r.k === 'sleep' ? ' sl' : '') + (r.blk ? ' blk ' + r.blk : '') + (r.ev ? ' ev' : '') + (r.ovr ? ' ovr' : '') + '"><i class="hd ' + r.k + '"></i><span class="ht">' + r.t + '</span><span>' + esc(r.e) + '</span></div>'; });
+    if(ED && ED.ds === f.ds) h += editBoxHtml();
     const untimed = evs.filter(e => !e.t);
     if(untimed.length){
       h += '<div class="sec">События дня</div>';
@@ -863,6 +905,17 @@ function renderDay(i){
     h += '</div>';
   }
   panel.innerHTML = h;
+  if(ED && ED.ds === f.ds){
+    const et = document.getElementById('etxt');
+    if(et) et.addEventListener('input', () => { ED.label = et.value; });
+    if(panel.querySelectorAll) panel.querySelectorAll('.pc').forEach(b => b.addEventListener('click', () => {
+      ED.k = b.dataset.k;
+      panel.querySelectorAll('.pc').forEach(x => { if(x.classList.toggle) x.classList.toggle('on', x === b); });
+    }));
+    const sv = document.getElementById('esave'); if(sv) sv.addEventListener('click', saveEdit);
+    const ce = document.getElementById('eclear'); if(ce) ce.addEventListener('click', clearEdit);
+    const cn = document.getElementById('ecancel'); if(cn) cn.addEventListener('click', () => { ED = null; renderDay(curDay); });
+  }
 
   const m = new Date(d0 + i * MS_DAY).getUTCMonth();
   setCrumbs([
@@ -873,6 +926,172 @@ function renderDay(i){
   ]);
   openSide();
 }
+
+/* ================= локальные правки, блокнот, дела =================
+   Живут в localStorage браузера. Кнопка «Скопировать для Моно» выгружает
+   их текстом — Константин вставляет в чат, Моно закрепляет в данных. */
+const LS_KEY = 'ovr2027';
+function loadOvr(){
+  try{ const o = JSON.parse(localStorage.getItem(LS_KEY)); if(o && typeof o === 'object') return o; }catch(e){}
+  return {};
+}
+function saveOvr(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(OVR)); }catch(e){} }
+let OVR = loadOvr();
+if(!OVR.days) OVR.days = {};
+if(!OVR.notes) OVR.notes = [];
+if(!OVR.inbox) OVR.inbox = [];
+if(!OVR.inboxDone) OVR.inboxDone = {};
+let ED = null, curDay = 0;
+
+function applyDayOv(rows, ds){
+  const d = OVR.days[ds];
+  if(!d) return;
+  rows.forEach(r => {
+    const hh = parseInt(r.t, 10);
+    if(d[hh]){ r.e = d[hh].t; r.k = d[hh].k || 'free'; r.blk = ''; r.ev = true; r.ovr = true; }
+  });
+}
+
+function copyText(t){
+  if(typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(() => {}, () => {});
+    return;
+  }
+  const ta = document.createElement('textarea');
+  ta.value = t;
+  if(document.body) document.body.appendChild(ta);
+  try{ ta.select(); document.execCommand('copy'); }catch(e){}
+  if(ta.parentNode) ta.parentNode.removeChild(ta);
+}
+
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+/* ---------- модальное окно ---------- */
+const ovl = document.getElementById('ovl'), mbody = document.getElementById('mbody'), mtitle = document.getElementById('mtitle');
+function showModal(title, html){ if(!ovl) return; mtitle.textContent = title; mbody.innerHTML = html; ovl.classList.add('open'); }
+function closeModal(){ if(ovl) ovl.classList.remove('open'); }
+
+/* ---------- редактор часа ---------- */
+const PALETTE = ['free','work','personal','health','practice','youtube','deadline'];
+function editBoxHtml(){
+  let p = '';
+  PALETTE.forEach(c => { p += '<button class="pc ' + c + (ED.k === c ? ' on' : '') + '" data-k="' + c + '" title="' + esc(KIND_LBL[c] || c) + '"></button>'; });
+  return '<div class="sec">Правка часа · ' + String(ED.hour).padStart(2, '0') + ':00</div>' +
+    '<div class="edit"><input id="etxt" value="' + esc(ED.label) + '" placeholder="Что происходит в этом часе">' +
+    '<div class="pal">' + p + '</div>' +
+    '<div class="erow"><button id="esave" class="tbtn">Сохранить</button>' +
+    '<button id="eclear" class="tbtn">Убрать правку</button>' +
+    '<button id="ecancel" class="tbtn">Отмена</button></div></div>';
+}
+function saveEdit(){
+  if(!ED) return;
+  const t = (ED.label || '').trim();
+  const d = OVR.days[ED.ds] || (OVR.days[ED.ds] = {});
+  if(t) d[ED.hour] = { t, k: ED.k || 'free' }; else delete d[ED.hour];
+  if(!Object.keys(d).length) delete OVR.days[ED.ds];
+  saveOvr();
+  ED = null;
+  renderDay(curDay);
+}
+function clearEdit(){
+  if(!ED) return;
+  const d = OVR.days[ED.ds];
+  if(d) delete d[ED.hour];
+  if(d && !Object.keys(d).length) delete OVR.days[ED.ds];
+  saveOvr();
+  ED = null;
+  renderDay(curDay);
+}
+
+/* ---------- быстрый блокнот ---------- */
+function openNotes(){
+  const nl = OVR.notes;
+  let h = '<textarea id="narea" placeholder="Записать мысль, встречу, дело…"></textarea>' +
+    '<div class="erow"><button id="nadd" class="tbtn">Добавить</button>' +
+    '<button id="ncopy" class="tbtn">Скопировать всё для Моно</button>' +
+    (nl.length ? '<button id="nclear" class="tbtn">Очистить</button>' : '') + '</div>';
+  if(nl.length){
+    h += '<div class="sec">Записи</div>';
+    nl.slice().reverse().forEach(n => { h += '<div class="nrow"><span class="nd">' + esc(n.d) + '</span><span>' + esc(n.t) + '</span></div>'; });
+  } else h += '<div class="empty">Пока пусто.</div>';
+  showModal('Блокнот', h);
+  const ta = document.getElementById('narea');
+  const ad = document.getElementById('nadd');
+  if(ad) ad.addEventListener('click', () => {
+    const t = ta ? (ta.value || '').trim() : '';
+    if(!t) return;
+    OVR.notes.push({ d: todayStr(), t });
+    saveOvr();
+    openNotes();
+  });
+  const cp = document.getElementById('ncopy');
+  if(cp) cp.addEventListener('click', () => {
+    copyText('Заметки для Моно:\n' + OVR.notes.map(n => n.d + ' — ' + n.t).join('\n'));
+  });
+  const cl = document.getElementById('nclear');
+  if(cl) cl.addEventListener('click', () => { OVR.notes = []; saveOvr(); openNotes(); });
+}
+
+/* ---------- дела без дат ---------- */
+function openInbox(){
+  const base = D.inbox || [];
+  let items = base.map((t, i) => ({ t, done: !!OVR.inboxDone['b' + i], id: 'b' + i }));
+  OVR.inbox.forEach((t, i) => items.push({ t, done: !!OVR.inboxDone['u' + i], id: 'u' + i }));
+  let h = '<div class="erow"><input id="iaddtxt" placeholder="Новое дело без даты…"><button id="iadd" class="tbtn">Добавить</button></div>';
+  h += '<div class="sec">Дела без дат</div>';
+  items.forEach(it => {
+    h += '<label class="irow' + (it.done ? ' done' : '') + '"><input type="checkbox" data-id="' + it.id + '"' + (it.done ? ' checked' : '') + '><span>' + esc(it.t) + '</span></label>';
+  });
+  h += '<div class="erow"><button id="icopy" class="tbtn">Скопировать всё для Моно</button></div>';
+  showModal('Дела без дат', h);
+  const it2 = document.getElementById('iaddtxt'), ia = document.getElementById('iadd');
+  if(ia) ia.addEventListener('click', () => {
+    const t = it2 ? (it2.value || '').trim() : '';
+    if(!t) return;
+    OVR.inbox.push(t);
+    saveOvr();
+    openInbox();
+  });
+  if(mbody && mbody.querySelectorAll){
+    mbody.querySelectorAll('input[type=checkbox]').forEach(cb => {
+      cb.addEventListener('change', () => {
+        OVR.inboxDone[cb.dataset.id] = !!cb.checked;
+        saveOvr();
+        const row = cb.closest ? cb.closest('.irow') : null;
+        if(row && row.classList) row.classList.toggle('done', !!cb.checked);
+      });
+    });
+  }
+  const icp = document.getElementById('icopy');
+  if(icp) icp.addEventListener('click', () => {
+    const open = [];
+    items.forEach(it => { if(!it.done) open.push('- ' + it.t); });
+    copyText('Дела без дат для Моно:\n' + open.join('\n'));
+  });
+}
+
+/* клик по строке часа — открыть редактор */
+panel.addEventListener('click', e => {
+  const row = e.target.closest('.hrow');
+  if(!row) return;
+  const ht = row.querySelector('.ht');
+  if(!ht) return;
+  const hour = parseInt(ht.textContent, 10);
+  if(isNaN(hour)) return;
+  let label = '';
+  row.querySelectorAll('span').forEach(s => { if(!s.classList.contains('ht')) label = s.textContent; });
+  const hd = row.querySelector('.hd');
+  const km = hd ? /hd (\S+)/.exec(hd.className) : null;
+  ED = { ds: dstr(curDay), hour, label, k: km ? km[1] : 'free' };
+  renderDay(curDay);
+});
+const bn = document.getElementById('bNotes'); if(bn) bn.addEventListener('click', openNotes);
+const bi = document.getElementById('bInbox'); if(bi) bi.addEventListener('click', openInbox);
+const mx = document.getElementById('mx'); if(mx) mx.addEventListener('click', closeModal);
+if(ovl) ovl.addEventListener('click', e => { if(e.target === ovl) closeModal(); });
 function renderMonth(m){
   markSel(null);
   let work = 0, wknd = 0, holi = 0, nowk = 0, evc = 0, lsn = 0;
@@ -997,7 +1216,7 @@ function renderYear(){
 /* на телефоне — сразу приближаем январь: годовая сетка на узком экране мелка */
 if(window.innerWidth <= 900) zoomMonth(0); else { fit(); renderYear(); }
 
-window.__app = { renderDay, renderMonth, renderSeason, renderYear, fit, zoomAt, zoomMonth, zoomSeason, dayFlags, collectBadges, hourRowsFor, dstr, boardW, boardH };
+window.__app = { renderDay, renderMonth, renderSeason, renderYear, fit, zoomAt, zoomMonth, zoomSeason, dayFlags, collectBadges, hourRowsFor, dstr, boardW, boardH, openNotes, openInbox, closeModal };
 </script>
 </body>
 </html>
