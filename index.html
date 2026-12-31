@@ -189,9 +189,8 @@ body::before{
 /* почасовое расписание дня */
 .hrow{display:flex;gap:9px;align-items:flex-start;padding:5px 10px;border-radius:9px;background:rgba(255,255,255,.025);margin-bottom:4px;animation:fade .3s ease backwards;position:relative}
 .hrow.sl{opacity:.7}
-/* многочасовой блок: лёгкая скобка слева объединяет часы */
-.hrow.blk{padding-left:16px}
-.hrow.blk::before{content:'';position:absolute;left:5px;top:0;bottom:0;width:2px;border-radius:2px;background:var(--mut);opacity:.55}
+/* многочасовой блок: лёгкая скобка у левого края, без сдвига строк */
+.hrow.blk::before{content:'';position:absolute;left:3px;top:0;bottom:0;width:2px;border-radius:2px;background:var(--mut);opacity:.4}
 .hrow.blk.b1::before{top:50%}
 .hrow.blk.be::before{bottom:50%}
 .hd{width:9px;height:9px;border-radius:50%;flex:none;margin-top:4px}
