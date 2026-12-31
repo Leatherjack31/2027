@@ -433,7 +433,11 @@ const YEAR = D.year;
 const MS_DAY = 86400000;
 const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
-const SEASONS = ['Янв—Мар','Апр—Июн','Июл—Сен','Окт—Дек'];
+const SEASONS = ['Зима','Весна','Лето','Осень','Зима'];
+/* настоящие сезоны: зима разорвана годом — янв+фев в начале, дек в конце */
+const SEASON_MONTHS = [[0,1],[2,4],[5,7],[8,10],[11,11]];
+const SEASON_D = [0,1,2,3,0];
+const MONTH_SEASON = [0,0,1,1,1,2,2,2,3,3,3,4];
 const WEEKD = ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
 const WEEKD_SHORT = ['вс','пн','вт','ср','чт','пт','сб'];
 const KIND_LBL = { work:'Работа', lesson:'Урок', health:'Здоровье', youtube:'Канал', personal:'Личное', deadline:'Дедлайн', course:'Курс', skill:'Навык', anchor:'Якорь' };
@@ -600,20 +604,20 @@ MONTHS.forEach((name, m) => {
 });
 
 /* сезонные подложки */
-SEASONS.forEach((name, s) => {
+SEASON_MONTHS.forEach(([m0, m1], s) => {
   const band = document.createElement('div');
   band.className = 'sband';
   band.style.animationDelay = (480 + s * 120) + 'ms';
-  band.dataset.s = s;
-  const x = colX(s * 3) - 7;
+  band.dataset.s = SEASON_D[s];
+  const x = colX(m0) - 7;
   band.style.left = x + 'px';
   band.style.top = (PADY - 30) + 'px';
-  band.style.width = (3 * COLW + 3 * COLGAP) + 'px';
+  band.style.width = ((m1 - m0 + 1) * COLW + (m1 - m0) * COLGAP + 14) + 'px';
   band.style.height = (maxColH + 40) + 'px';
   const lab = document.createElement('button');
   lab.className = 'slabel';
-  lab.textContent = name;
-  lab.title = name + ' — клик: приблизить сезон';
+  lab.textContent = SEASONS[s];
+  lab.title = SEASONS[s] + ' (' + MONTHS[m0].toLowerCase() + (m1 > m0 ? ' — ' + MONTHS[m1].toLowerCase() : '') + ') — клик: приблизить сезон';
   lab.addEventListener('click', () => zoomSeason(s));
   band.appendChild(lab);
   board.appendChild(band);
@@ -664,7 +668,8 @@ function zoomBox(x, y, w, h, pad){
 }
 function zoomMonth(m){ zoomBox(colX(m), PADY, COLW, monthColH(m), window.innerWidth <= 900 ? 24 : 90); renderMonth(m); }
 function zoomSeason(s){
-  const x = colX(s * 3) - 7, w = 3 * COLW + 3 * COLGAP;
+  const [m0, m1] = SEASON_MONTHS[s];
+  const x = colX(m0) - 7, w = (m1 - m0 + 1) * COLW + (m1 - m0) * COLGAP + 14;
   zoomBox(x, PADY - 30, w, maxColH + 40, 70);
   renderSeason(s);
 }
@@ -808,7 +813,7 @@ function renderDay(i){
   const m = new Date(d0 + i * MS_DAY).getUTCMonth();
   setCrumbs([
     { label: 'Год', fn: () => { fit(); renderYear(); } },
-    { label: 'Сезон: ' + SEASONS[Math.floor(m / 3)], fn: () => zoomSeason(Math.floor(m / 3)) },
+    { label: 'Сезон: ' + SEASONS[MONTH_SEASON[m]], fn: () => zoomSeason(MONTH_SEASON[m]) },
     { label: 'Месяц: ' + MONTHS[m], fn: () => zoomMonth(m) },
     { label: 'Неделя ' + (weekOf(i) + 1), on: true }
   ]);
@@ -861,14 +866,14 @@ function renderMonth(m){
   panel.innerHTML = h;
   setCrumbs([
     { label: 'Год', fn: () => { fit(); renderYear(); } },
-    { label: 'Сезон: ' + SEASONS[Math.floor(m / 3)], fn: () => zoomSeason(Math.floor(m / 3)) },
+    { label: 'Сезон: ' + SEASONS[MONTH_SEASON[m]], fn: () => zoomSeason(MONTH_SEASON[m]) },
     { label: MONTHS[m], on: true }
   ]);
 }
 function renderSeason(s){
   markSel(null);
   let work = 0, holi = 0, nowk = 0, cdays = 0, evc = 0;
-  const m0 = s * 3, m1 = m0 + 2;
+  const m0 = SEASON_MONTHS[s][0], m1 = SEASON_MONTHS[s][1];
   for(let m = m0; m <= m1; m++)
     for(let d = 1; d <= monthDays[m]; d++){
       const i = monthFirstIdx[m] + d - 1, f = dayFlags(i);
