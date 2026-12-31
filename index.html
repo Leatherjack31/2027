@@ -127,6 +127,8 @@ body::before{
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);
   transition:transform .12s ease,box-shadow .12s ease;
 }
+/* число дня внутри кружка */
+.dn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:8.5px;font-weight:600;font-style:normal;color:rgba(255,255,255,.92);text-shadow:0 0 3px rgba(0,0,0,.65);pointer-events:none;line-height:1}
 .day.wknd{background:#232933}
 .day.holi{box-shadow:inset 0 0 0 1.8px rgba(214,188,120,.95)}
 .day.nowork{border-radius:7px;background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1.6px rgba(255,255,255,.55)}
@@ -584,6 +586,10 @@ MONTHS.forEach((name, m) => {
       if(f.course) el.classList.add('crs');
       if(f.deadl) el.classList.add('deadl');
       if(f.wt) el.classList.add('wt');
+      const dn = document.createElement('b');
+      dn.className = 'dn';
+      dn.textContent = i + 1;
+      el.appendChild(dn);
       const bds = collectBadges(i);
       if(bds.length){
         const pill = document.createElement('i');
@@ -774,7 +780,11 @@ function hourRowsFor(i){
     const ov = [];
     (eventMap[f.ds] || []).forEach(e => { if(evHour(e.t) === h) ov.push(e); });
     (D.weekly[String(dow)] || []).forEach(e => { if(!(e.pause && f.ds < e.pause) && evHour(e.t) === h) ov.push(e); });
-    if(sp){ label = sp.e.e; k = sp.e.k; blk = h === sp.h0 ? 'b1' : (h === sp.h1 ? 'be' : 'bm'); if(ov.length) label += ' · ' + ov.map(o => o.e).join(' · '); }
+    if(sp){
+      label = sp.e.e; k = sp.e.k; blk = h === sp.h0 ? 'b1' : (h === sp.h1 ? 'be' : 'bm');
+      const rest = ov.filter(o => o !== sp.e);
+      if(rest.length) label += ' · ' + rest.map(o => o.e).join(' · ');
+    }
     else if(ov.length){ label = ov.map(o => o.e).join(' · '); k = ov[0].k; }
     rows.push({ t: pad2(h) + ':00–' + pad2((h + 1) % 24) + ':00', e: label, k, blk });
   }
