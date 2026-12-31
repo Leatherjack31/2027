@@ -152,6 +152,9 @@ body::before{
 .day.nowork{border-radius:7px;background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1.6px rgba(255,255,255,.55)}
 .day.crs{box-shadow:inset 0 0 0 1.8px rgba(110,168,255,.95)}
 .day.deadl{background:#7a443c;box-shadow:inset 0 0 0 1.8px rgba(224,124,108,.95)}
+.day.today{box-shadow:0 0 0 2px rgba(110,168,255,.95),0 0 14px rgba(110,168,255,.35)}
+.day.past{opacity:.4}
+.day.sel{opacity:1}
 /* индикаторы важного (только выделяющееся из обычного дня; согласовано 31.12.2026):
    красный — дедлайн · зелёный — здоровье/взвешивание · оранжевый — важное личное
    синий — обучение · фиолетовый — важное по каналу · золото — редкие якоря */
@@ -565,8 +568,11 @@ function collectBadges(i){
 }
 function dayFlags(i){
   const ds = dstr(i);
+  const ts = todayStr();
   return {
     ds,
+    today: ds === ts,
+    past: ds < ts,
     wknd: dowOf(i) === 0 || dowOf(i) === 6,
     holi: holidaySet.has(ds) && !noworkSet.has(ds),
     nowork: noworkSet.has(ds),
@@ -619,6 +625,8 @@ MONTHS.forEach((name, m) => {
       if(f.course) el.classList.add('crs');
       if(f.deadl) el.classList.add('deadl');
       if(f.wt) el.classList.add('wt');
+      if(f.today) el.classList.add('today');
+      else if(f.past) el.classList.add('past');
       const dn = document.createElement('b');
       dn.className = 'dn';
       dn.textContent = new Date(d0 + i * MS_DAY).getUTCDate();
@@ -636,6 +644,7 @@ MONTHS.forEach((name, m) => {
       else if(f.holi) tt += ' · праздник';
       if(f.risk) tt += ' · окно риска';
       if(f.course) tt += ' · курс';
+      if(f.today) tt += ' · сегодня';
       (eventMap[f.ds] || []).forEach(e => { tt += ' · ' + e.e; });
       el.title = tt;
       el.addEventListener('click', () => renderDay(i));
