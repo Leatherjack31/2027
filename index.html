@@ -152,10 +152,9 @@ body::before{
 .day.nowork{border-radius:7px;background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1.6px rgba(255,255,255,.55)}
 .day.crs{box-shadow:inset 0 0 0 1.8px rgba(110,168,255,.95)}
 .day.deadl{background:#7a443c;box-shadow:inset 0 0 0 1.8px rgba(224,124,108,.95)}
-.day.today{background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.55),0 0 16px rgba(255,255,255,.28)}
-.day.today .dn{color:#0d1017;text-shadow:none}
-.day.past{opacity:.4}
-.day.sel{opacity:1}
+.day.today{box-shadow:0 0 0 2px #fff,0 0 14px rgba(255,255,255,.35)}
+.day.past{background:rgba(255,255,255,.26)}
+.day.past .dn{color:#0d1017;text-shadow:none}
 /* индикаторы важного (только выделяющееся из обычного дня; согласовано 31.12.2026):
    красный — дедлайн · зелёный — здоровье/взвешивание · оранжевый — важное личное
    синий — обучение · фиолетовый — важное по каналу · золото — редкие якоря */
@@ -701,9 +700,11 @@ function clampPan(){
   if(boardH * k <= sh) ty = (sh - boardH * k) / 2;
   else ty = Math.min(60, Math.max(sh - 60 - boardH * k, ty));
 }
+let fitK = 1;
 function fit(){ 
   const sw = stage.clientWidth - sideOffset(), sh = stage.clientHeight;
   k = Math.max(0.18, Math.min(sw / (boardW + 30), sh / (boardH + 30), 1.25));
+  fitK = k;
   tx = (sw - boardW * k) / 2; ty = (sh - boardH * k) / 2;
   clampPan(); apply();
 }
@@ -780,14 +781,30 @@ window.addEventListener('pointermove', e => {
     clampPan(); apply();
   });
 });
+let lastTap = null;
 const endPtr = e => {
   pts.delete(e.pointerId);
   if(pts.size < 2) pinch = null;
-  if(pts.size === 0){ drag = null; board.classList.remove('drag'); }
+  if(pts.size === 0){
+    drag = null; board.classList.remove('drag');
+    if(e.pointerType !== 'mouse' && !didPan){
+      const now = performance.now();
+      if(lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 34){
+        lastTap = null;
+        const r = stage.getBoundingClientRect();
+        dblZoom(e.clientX - r.left, e.clientY - r.top);
+      } else lastTap = { x: e.clientX, y: e.clientY, t: now };
+    }
+  }
 };
 window.addEventListener('pointerup', endPtr);
 window.addEventListener('pointercancel', endPtr);
 
+function dblZoom(x, y){ if(k > fitK * 1.18) fit(); else zoomAt(x, y, 1.55); }
+stage.addEventListener('dblclick', e => {
+  const r = stage.getBoundingClientRect();
+  dblZoom(e.clientX - r.left, e.clientY - r.top);
+});
 document.getElementById('zin').addEventListener('click', () => { const c = centerStage(); zoomAt(c.x, c.y, 1.35); });
 document.getElementById('zout').addEventListener('click', () => { const c = centerStage(); zoomAt(c.x, c.y, 1 / 1.35); });
 document.getElementById('zhome').addEventListener('click', () => { fit(); renderYear(); });
