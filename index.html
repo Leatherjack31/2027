@@ -25,7 +25,7 @@
   --hair:rgba(255,255,255,.055);
   --tx:#e9edf3; --mut:#9aa3b0; --faint:#5f6875;
   --blue:#6ea8ff; --violet:#b18cff; --green:#67c97e; --amber:#ffa14d;
-  --red:#ff6b57; --gold:#e7c55c; --teal:#4fd6c8; --gray:#9aa3ad; --paper:#eef2f7;
+  --red:#ff6b57; --gold:#e7c55c; --yellow:#f5d33d; --teal:#4fd6c8; --gray:#9aa3ad; --paper:#eef2f7;
 }
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -64,7 +64,8 @@ body::before{
 #legend .sw.h{background:var(--green)}
 #legend .sw.t{background:var(--violet)}
 #legend .sw.o{background:var(--amber)}
-#legend .sw.y{background:var(--gold)}
+#legend .sw.y{background:var(--yellow)}
+#legend .sw.a{background:var(--gold)}
 #legend .sw.s{background:var(--paper)}
 #ctrl{display:flex;gap:6px}
 #ctrl button{
@@ -190,7 +191,7 @@ body::before{
 .hd.health{background:var(--green)} .hd.personal{background:var(--amber)} .hd.skill{background:var(--blue)}
 .hd.work{background:var(--red)} .hd.lesson{background:var(--red)} .hd.deadline{background:var(--red)}
 .hd.course{background:var(--blue)} .hd.youtube{background:var(--violet)} .hd.anchor{background:var(--gold)}
-.hd.sleep{background:var(--paper)}
+.hd.sleep{background:var(--paper)} .hd.free{background:var(--yellow)}
 .ht{color:var(--mut);font-size:11px;width:86px;flex:none;font-variant-numeric:tabular-nums;padding-top:1px}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:6px 0 4px}
 .stat{background:rgba(255,255,255,.035);border:1px solid var(--hair);border-radius:11px;padding:8px 11px}
@@ -237,8 +238,9 @@ body::before{
     <span class="lg"><span class="sw b"></span>обучение · практика</span>
     <span class="lg"><span class="sw h"></span>здоровье</span>
     <span class="lg"><span class="sw t"></span>канал</span>
-    <span class="lg"><span class="sw o"></span>личное</span>
-    <span class="lg"><span class="sw y"></span>якоря</span>
+    <span class="lg"><span class="sw o"></span>важные дела</span>
+    <span class="lg"><span class="sw y"></span>личное время</span>
+    <span class="lg"><span class="sw a"></span>якоря</span>
     <span class="lg"><span class="sw s"></span>сон · резерв</span>
   </div>
   <div id="ctrl">
@@ -721,12 +723,12 @@ function hourRowsFor(i){
     if(wknd){
       const t = (D.hours.weekend || []).find(x => x.h === h && (x.onlyDow == null || x.onlyDow === dow));
       label = t ? t.e : 'Личное';
-      k = t ? t.k : 'personal';
+      k = t ? (t.k === 'personal' ? 'free' : t.k) : 'free';
     } else {
       const t = (D.hours.weekday || []).find(x => x.h === h && x.onlyDow === dow)
         || (D.hours.weekday || []).find(x => x.h === h && x.onlyDow == null);
       label = t ? t.e : 'Работа';
-      k = t ? t.k : 'work';
+      k = t ? (t.k === 'personal' ? 'free' : t.k) : 'work';
     }
     const ov = [];
     (eventMap[f.ds] || []).forEach(e => { if(evHour(e.t) === h) ov.push(e); });
