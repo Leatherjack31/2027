@@ -128,7 +128,7 @@ body::before{
   transition:transform .12s ease,box-shadow .12s ease;
 }
 /* число дня внутри кружка */
-.dn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:8.5px;font-weight:600;font-style:normal;color:rgba(255,255,255,.92);text-shadow:0 0 3px rgba(0,0,0,.65);pointer-events:none;line-height:1}
+.dn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:8.5px;font-weight:600;font-style:normal;color:rgba(233,237,243,.42);text-shadow:0 0 2px rgba(0,0,0,.4);pointer-events:none;line-height:1}
 .day.wknd{background:#232933}
 .day.holi{box-shadow:inset 0 0 0 1.8px rgba(214,188,120,.95)}
 .day.nowork{border-radius:7px;background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1.6px rgba(255,255,255,.55)}
@@ -690,16 +690,41 @@ const centerStage = () => ({ x: (stage.clientWidth - sideOffset()) / 2, y: stage
 stage.addEventListener('wheel', e => {
   e.preventDefault();
   const r = stage.getBoundingClientRect();
-  zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0012));
+  const f = e.ctrlKey ? Math.exp(-e.deltaY * 0.008) : Math.exp(-e.deltaY * 0.0012);
+  zoomAt(e.clientX - r.left, e.clientY - r.top, f);
 }, { passive: false });
 
 let drag = null, panRaf = 0;
+/* сведение/разведение пальцев и pinch на тачпаде */
+const pts = new Map();
+let pinch = null;
+const midOf = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+const distOf = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 stage.addEventListener('pointerdown', e => {
   if(e.target.closest('#side')) return;
-  drag = { x: e.clientX, y: e.clientY, tx, ty };
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if(pts.size === 2){
+    const [a, b] = [...pts.values()];
+    const r = stage.getBoundingClientRect();
+    const mid = midOf(a, b);
+    pinch = { d: distOf(a, b), cx: mid.x - r.left, cy: mid.y - r.top };
+    drag = null;
+  } else {
+    drag = { x: e.clientX, y: e.clientY, tx, ty };
+  }
   board.classList.add('drag');
 });
 window.addEventListener('pointermove', e => {
+  if(pinch && pts.has(e.pointerId)){
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if(pts.size === 2){
+      const [a, b] = [...pts.values()];
+      const d = distOf(a, b);
+      if(d > 0 && pinch.d > 0) zoomAt(pinch.cx, pinch.cy, d / pinch.d);
+      pinch.d = d;
+    }
+    return;
+  }
   if(!drag) return;
   const nx = drag.tx + (e.clientX - drag.x), ny = drag.ty + (e.clientY - drag.y);
   if(panRaf) return;
@@ -709,7 +734,13 @@ window.addEventListener('pointermove', e => {
     clampPan(); apply();
   });
 });
-window.addEventListener('pointerup', () => { drag = null; board.classList.remove('drag'); });
+const endPtr = e => {
+  pts.delete(e.pointerId);
+  if(pts.size < 2) pinch = null;
+  if(pts.size === 0){ drag = null; board.classList.remove('drag'); }
+};
+window.addEventListener('pointerup', endPtr);
+window.addEventListener('pointercancel', endPtr);
 
 document.getElementById('zin').addEventListener('click', () => { const c = centerStage(); zoomAt(c.x, c.y, 1.35); });
 document.getElementById('zout').addEventListener('click', () => { const c = centerStage(); zoomAt(c.x, c.y, 1 / 1.35); });
