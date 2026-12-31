@@ -73,12 +73,12 @@ body::before{
 }
 #ctrl button:hover{background:rgba(255,255,255,.09)}
 /* ---------- сцена ---------- */
-#stage{position:absolute;top:54px;left:0;right:0;bottom:0;overflow:hidden;z-index:1}
+#stage{position:absolute;top:54px;left:0;right:0;bottom:0;overflow:hidden;z-index:1;touch-action:none}
 #stage::after{
   content:'';position:absolute;inset:0;pointer-events:none;opacity:.05;z-index:3;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
 }
-#board{position:absolute;left:0;top:0;transform-origin:0 0;z-index:1;cursor:grab}
+#board{position:absolute;left:0;top:0;transform-origin:0 0;z-index:1;cursor:grab;will-change:transform}
 #board.drag{cursor:grabbing}
 /* ---------- сезоны ---------- */
 .sband{
@@ -207,6 +207,18 @@ body::before{
   #mnav{display:inline-block}
   #side{width:min(332px,88vw);transform:translateX(106%);transition:transform .32s cubic-bezier(.2,.7,.25,1);box-shadow:-24px 0 60px rgba(0,0,0,.5)}
   #side.open{transform:none}
+  /* лёгкий режим для телефона: без теней, блюра и пульсов — панорама без лагов */
+  .day{box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);transition:none}
+  .day.holi{box-shadow:inset 0 0 0 1.8px rgba(214,188,120,.95)}
+  .day.nowork{box-shadow:inset 0 0 0 1.6px rgba(255,255,255,.55)}
+  .day.crs{box-shadow:inset 0 0 0 1.8px rgba(178,156,220,.95)}
+  .day.deadl{box-shadow:inset 0 0 0 1.8px rgba(224,124,108,.95)}
+  .day.sel{animation:none;box-shadow:0 0 0 2.5px #fff}
+  .bpill b{animation:none}
+  .mchip{box-shadow:none}
+  .month{box-shadow:none}
+  #topbar{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(9,11,15,.93)}
+  #side{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(12,15,20,.97);box-shadow:none}
 }
 #sback{position:absolute;inset:0;z-index:3;background:rgba(4,6,10,.5);opacity:0;pointer-events:none;transition:opacity .25s}
 #sback.on{opacity:1;pointer-events:auto}
@@ -292,14 +304,18 @@ window.YEAR_DATA = {
       { h: 16, e: "Работа", k: "work" }, { h: 17, e: "Работа", k: "work" },
       { h: 18, e: "Работа", k: "work" }, { h: 19, e: "Работа", k: "work" },
       { h: 20, e: "Работа", k: "work" }, { h: 21, e: "Работа", k: "work" },
+      // Понедельник — день канала вместо студийной работы (Константин, 31.12.2026)
+      { h: 12, e: "Канал", k: "youtube", onlyDow: 1 }, { h: 13, e: "Канал", k: "youtube", onlyDow: 1 },
+      { h: 14, e: "Канал", k: "youtube", onlyDow: 1 }, { h: 15, e: "Канал", k: "youtube", onlyDow: 1 },
+      { h: 16, e: "Канал", k: "youtube", onlyDow: 1 }, { h: 17, e: "Канал", k: "youtube", onlyDow: 1 },
+      { h: 18, e: "Канал", k: "youtube", onlyDow: 1 }, { h: 19, e: "Канал", k: "youtube", onlyDow: 1 },
+      { h: 20, e: "Канал", k: "youtube", onlyDow: 1 }, { h: 21, e: "Канал", k: "youtube", onlyDow: 1 },
       { h: 22, e: "Личное", k: "personal" },
       { h: 23, e: "Личное", k: "personal" }
     ],
     weekend: [
       { h: 8, e: "Тренировка", k: "health" },
       { h: 9, e: "Взвешивание", k: "health", onlyDow: 6 },
-      { h: 12, e: "Съёмка для канала", k: "youtube", onlyDow: 6 },
-      { h: 14, e: "Монтаж (DaVinci)", k: "youtube", onlyDow: 0 },
       { h: 23, e: "Вечерняя анкета", k: "anchor" }
     ]
   },
@@ -337,6 +353,10 @@ window.YEAR_DATA = {
     "2027-01-30": [ { t: "12:00", e: "Барбер", k: "personal" } ],
     "2027-02-26": [ { t: "10:00", e: "Старт курса «Система и Вкус» — Сергей Николенко", k: "course" } ],
     "2027-05-26": [ { t: "10:00", e: "Завершение курса «Система и Вкус» (≈3 мес, дата приблизительная)", k: "course" } ],
+    "2027-03-16": [ { t: "", e: "День рождения Константина", k: "personal" } ],
+    "2027-10-05": [ { t: "", e: "Годовщина свадьбы — 3 года (К. и Варя)", k: "personal" } ],
+    "2027-11-28": [ { t: "", e: "День рождения Вари", k: "personal" } ],
+    "2027-12-25": [ { t: "", e: "День рождения мамы", k: "personal" } ],
     "2027-12-31": [ { t: "12:00", e: "Годовая сводка и план 2028", k: "anchor" } ]
   },
 
@@ -633,7 +653,7 @@ stage.addEventListener('wheel', e => {
   zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0012));
 }, { passive: false });
 
-let drag = null;
+let drag = null, panRaf = 0;
 stage.addEventListener('pointerdown', e => {
   if(e.target.closest('#side')) return;
   drag = { x: e.clientX, y: e.clientY, tx, ty };
@@ -641,9 +661,13 @@ stage.addEventListener('pointerdown', e => {
 });
 window.addEventListener('pointermove', e => {
   if(!drag) return;
-  tx = drag.tx + (e.clientX - drag.x);
-  ty = drag.ty + (e.clientY - drag.y);
-  clampPan(); apply();
+  const nx = drag.tx + (e.clientX - drag.x), ny = drag.ty + (e.clientY - drag.y);
+  if(panRaf) return;
+  panRaf = requestAnimationFrame(() => {
+    panRaf = 0;
+    tx = nx; ty = ny;
+    clampPan(); apply();
+  });
 });
 window.addEventListener('pointerup', () => { drag = null; board.classList.remove('drag'); });
 
@@ -696,7 +720,8 @@ function hourRowsFor(i){
       label = t ? t.e : 'Личное';
       k = t ? t.k : 'personal';
     } else {
-      const t = (D.hours.weekday || []).find(x => x.h === h);
+      const t = (D.hours.weekday || []).find(x => x.h === h && x.onlyDow === dow)
+        || (D.hours.weekday || []).find(x => x.h === h && x.onlyDow == null);
       label = t ? t.e : 'Работа';
       k = t ? t.k : 'work';
     }
@@ -731,6 +756,11 @@ function renderDay(i){
   if(rows.length){
     h += '<div class="sec">Расписание</div>';
     rows.forEach(r => { h += '<div class="hrow' + (r.k === 'sleep' ? ' sl' : '') + '"><i class="hd ' + r.k + '"></i><span class="ht">' + r.t + '</span><span>' + esc(r.e) + '</span></div>'; });
+    const untimed = evs.filter(e => !e.t);
+    if(untimed.length){
+      h += '<div class="sec">События дня</div>';
+      untimed.forEach(e => { h += evRow(e); });
+    }
   } else if(evs.length){
     h += '<div class="sec">' + (KIND_LBL[evs[0].k] === 'Дедлайн' ? 'Дедлайн' : 'События') + '</div>';
     evs.forEach(e => { h += evRow(e); });
