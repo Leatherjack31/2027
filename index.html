@@ -74,6 +74,10 @@ body::before{
 }
 #ctrl button:hover{background:rgba(255,255,255,.09)}
 #ctrl button.tbtn{width:auto;padding:0 10px;font-size:12px;font-weight:600}
+.tbtn{font:600 12.5px 'ManropeX',sans-serif;color:var(--paper);background:rgba(255,255,255,.07);border:0;border-radius:999px;padding:7px 14px;cursor:pointer;transition:background .12s ease}
+.tbtn:hover{background:rgba(255,255,255,.13)}
+.tbtn.pri{background:rgba(110,168,255,.18);color:#cfe0ff}
+.tbtn.pri:hover{background:rgba(110,168,255,.3)}
 #ovl{position:fixed;inset:0;background:rgba(5,7,10,.6);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:60}
 #ovl.open{display:flex}
 #modal{width:min(560px,92vw);max-height:82vh;overflow:auto;background:var(--bg1);border:1px solid var(--line);border-radius:14px;padding:16px 18px;font-size:13px;line-height:1.5}
