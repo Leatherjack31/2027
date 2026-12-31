@@ -189,6 +189,8 @@ body::before{
 /* почасовое расписание дня */
 .hrow{display:flex;gap:9px;align-items:flex-start;padding:5px 10px;border-radius:9px;background:rgba(255,255,255,.025);margin-bottom:4px;animation:fade .3s ease backwards;position:relative}
 .hrow.sl{opacity:.7}
+/* строка с записью (встреча, урок, блок) — лёгкое отделение от фона */
+.hrow.ev{background:rgba(255,255,255,.055);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
 /* многочасовой блок: лёгкая скобка у левого края, без сдвига строк */
 .hrow.blk::before{content:'';position:absolute;left:3px;top:0;bottom:0;width:2px;border-radius:2px;background:var(--mut);opacity:.4}
 .hrow.blk.b1::before{top:50%}
@@ -327,9 +329,7 @@ window.YEAR_DATA = {
       { h: 23, e: "Личное", k: "personal" }
     ],
     weekend: [
-      { h: 8, e: "Тренировка", k: "health" },
-      { h: 9, e: "Взвешивание", k: "health", onlyDow: 6 },
-      { h: 23, e: "Вечерняя анкета", k: "anchor" }
+      { h: 8, e: "Тренировка", k: "health" }
     ]
   },
 
@@ -795,7 +795,7 @@ function hourRowsFor(i){
   });
   const rows = [];
   for(let h = 8; h <= 23; h++){
-    let label, k, blk = '';
+    let label, k, blk = '', ev = false;
     if(wknd){
       const t = (D.hours.weekend || []).find(x => x.h === h && (x.onlyDow == null || x.onlyDow === dow));
       label = t ? t.e : 'Личное';
@@ -811,12 +811,12 @@ function hourRowsFor(i){
     (eventMap[f.ds] || []).forEach(e => { if(evHour(e.t) === h) ov.push(e); });
     (D.weekly[String(dow)] || []).forEach(e => { if(!(e.pause && f.ds < e.pause) && evHour(e.t) === h) ov.push(e); });
     if(sp){
-      label = sp.e.e; k = sp.e.k; blk = h === sp.h0 ? 'b1' : (h === sp.h1 ? 'be' : 'bm');
+      label = sp.e.e; k = sp.e.k; blk = h === sp.h0 ? 'b1' : (h === sp.h1 ? 'be' : 'bm'); ev = true;
       const rest = ov.filter(o => o !== sp.e);
       if(rest.length) label += ' · ' + rest.map(o => o.e).join(' · ');
     }
-    else if(ov.length){ label = ov.map(o => o.e).join(' · '); k = ov[0].k; }
-    rows.push({ t: pad2(h) + ':00–' + pad2((h + 1) % 24) + ':00', e: label, k, blk });
+    else if(ov.length){ label = ov.map(o => o.e).join(' · '); k = ov[0].k; ev = true; }
+    rows.push({ t: pad2(h) + ':00–' + pad2((h + 1) % 24) + ':00', e: label, k, blk, ev });
   }
   rows.push({ t: '00:00–08:00', e: 'Сон', k: 'sleep', blk: '' });
   return rows;
@@ -842,7 +842,7 @@ function renderDay(i){
 
   if(rows.length){
     h += '<div class="sec">Расписание</div>';
-    rows.forEach(r => { h += '<div class="hrow' + (r.k === 'sleep' ? ' sl' : '') + (r.blk ? ' blk ' + r.blk : '') + '"><i class="hd ' + r.k + '"></i><span class="ht">' + r.t + '</span><span>' + esc(r.e) + '</span></div>'; });
+    rows.forEach(r => { h += '<div class="hrow' + (r.k === 'sleep' ? ' sl' : '') + (r.blk ? ' blk ' + r.blk : '') + (r.ev ? ' ev' : '') + '"><i class="hd ' + r.k + '"></i><span class="ht">' + r.t + '</span><span>' + esc(r.e) + '</span></div>'; });
     const untimed = evs.filter(e => !e.t);
     if(untimed.length){
       h += '<div class="sec">События дня</div>';
