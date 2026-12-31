@@ -1113,16 +1113,9 @@ function renderYear(){
 }
 
 /* ================= старт ================= */
-/* главный экран: весь год, лёгкий зум на текущий месяц, панель закрыта */
+/* главный экран: весь год целиком, панель закрыта */
 function startView(){
-  const sw = stage.clientWidth - sideOffset(), sh = stage.clientHeight;
-  const m0 = new Date().getMonth();
-  const kf = Math.min(sw / (boardW + 30), sh / (boardH + 30));
-  k = Math.max(0.18, Math.min(Math.max(kf * 1.25, sw / (COLW * 2.4)), 1.6));
-  const cx = colX(m0) + COLW / 2;
-  tx = sw / 2 - cx * k;
-  ty = (sh - boardH * k) / 2;
-  clampPan(); apply();
+  fit();
   renderYear();
   closeSide();
 }
