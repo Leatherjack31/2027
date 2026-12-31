@@ -62,7 +62,7 @@ body::before{
 #legend .sw.wk{background:#232933}
 #legend .sw.b{background:var(--blue)}
 #legend .sw.h{background:var(--green)}
-#legend .sw.t{background:var(--teal)}
+#legend .sw.t{background:var(--violet)}
 #legend .sw.o{background:var(--amber)}
 #legend .sw.y{background:var(--gold)}
 #legend .sw.s{background:var(--paper)}
@@ -131,25 +131,17 @@ body::before{
 .day.nowork{border-radius:7px;background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1.6px rgba(255,255,255,.55)}
 .day.crs{box-shadow:inset 0 0 0 1.8px rgba(178,156,220,.95)}
 .day.deadl{background:#7a443c;box-shadow:inset 0 0 0 1.8px rgba(224,124,108,.95)}
-.day[data-b]::after{
-  content:'';position:absolute;right:-3px;bottom:-3px;width:8px;height:8px;border-radius:50%;
-  background:var(--bc,#6f9bd8);box-shadow:0 0 0 2px #0a0c10;
-}
-.day[data-b="deadline"]{--bc:var(--red)}
-.day[data-b="work"]{--bc:var(--red)}
-.day[data-b="lesson"]{--bc:var(--red)}
-.day[data-b="course"]{--bc:var(--blue)}
-.day[data-b="skill"]{--bc:var(--blue)}
-.day[data-b="health"]{--bc:var(--green)}
-.day[data-b="youtube"]{--bc:var(--teal)}
-.day[data-b="personal"]{--bc:var(--amber)}
-.day[data-b="anchor"]{--bc:var(--gold)}
-.day[data-b="sleep"]{--bc:var(--paper)}
+/* индикаторы важного (только выделяющееся из обычного дня; согласовано 31.12.2026):
+   красный — дедлайн · зелёный — здоровье/взвешивание · оранжевый — важное личное
+   синий — обучение · фиолетовый — важное по каналу · золото — редкие якоря */
+.bpill{position:absolute;right:-5px;bottom:-5px;display:flex;gap:2px;padding:2px 3px;background:rgba(9,11,15,.9);border:1px solid rgba(255,255,255,.16);border-radius:7px;z-index:3}
+.bpill b{width:4px;height:4px;border-radius:50%;flex:none;animation:bpulse 2.8s ease-in-out infinite}
+.bd.deadline{background:var(--red)} .bd.health{background:var(--green)} .bd.personal{background:var(--amber)}
+.bd.course{background:var(--blue)} .bd.youtube{background:var(--violet)} .bd.anchor{background:var(--gold)}
 .day.wt::before{content:'';position:absolute;left:8px;bottom:-5px;width:8px;height:2.5px;border-radius:2px;background:var(--green)}
 .day:hover{transform:scale(1.4);z-index:5;box-shadow:0 0 0 3px rgba(255,255,255,.08),0 6px 16px rgba(0,0,0,.55)}
 .day:active{transform:scale(1.45)}
-.day[data-b]::after{animation:bpulse 2.8s ease-in-out infinite}
-@keyframes bpulse{0%,100%{box-shadow:0 0 0 2px #0a0c10}50%{box-shadow:0 0 0 2px #0a0c10,0 0 9px 1px var(--bc)}}
+@keyframes bpulse{0%,100%{opacity:1}50%{opacity:.5}}
 .day.sel{transform:scale(1.4);z-index:5;box-shadow:0 0 0 2.5px #fff;animation:selp 1.8s ease-in-out infinite}
 @keyframes selp{0%,100%{box-shadow:0 0 0 2.5px #fff}50%{box-shadow:0 0 0 2.5px #fff,0 0 14px 2px rgba(255,255,255,.45)}}
 /* ---------- боковая панель ---------- */
@@ -188,9 +180,18 @@ body::before{
 .evrow[data-k="work"]{--kc:var(--red)} .evrow[data-k="lesson"]{--kc:var(--red)}
 .evrow[data-k="deadline"]{--kc:var(--red)}
 .evrow[data-k="course"]{--kc:var(--blue)} .evrow[data-k="skill"]{--kc:var(--blue)}
-.evrow[data-k="health"]{--kc:var(--green)} .evrow[data-k="youtube"]{--kc:var(--teal)}
+.evrow[data-k="health"]{--kc:var(--green)} .evrow[data-k="youtube"]{--kc:var(--violet)}
 .evrow[data-k="personal"]{--kc:var(--amber)} .evrow[data-k="anchor"]{--kc:var(--gold)}
 .evrow[data-k="sleep"]{--kc:var(--paper)}
+/* почасовое расписание дня */
+.hrow{display:flex;gap:9px;align-items:flex-start;padding:5px 10px;border-radius:9px;background:rgba(255,255,255,.025);margin-bottom:4px;animation:fade .3s ease backwards}
+.hrow.sl{opacity:.7}
+.hd{width:9px;height:9px;border-radius:50%;flex:none;margin-top:4px}
+.hd.health{background:var(--green)} .hd.personal{background:var(--amber)} .hd.skill{background:var(--blue)}
+.hd.work{background:var(--red)} .hd.lesson{background:var(--red)} .hd.deadline{background:var(--red)}
+.hd.course{background:var(--blue)} .hd.youtube{background:var(--violet)} .hd.anchor{background:var(--gold)}
+.hd.sleep{background:var(--paper)}
+.ht{color:var(--mut);font-size:11px;width:86px;flex:none;font-variant-numeric:tabular-nums;padding-top:1px}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:6px 0 4px}
 .stat{background:rgba(255,255,255,.035);border:1px solid var(--hair);border-radius:11px;padding:8px 11px}
 .stat .v{font:800 16px 'ManropeX',sans-serif}
@@ -279,22 +280,29 @@ window.YEAR_DATA = {
     { name: "Система и Вкус", start: "2027-02-26", end: "2027-05-26", by: "Сергей Николенко", approx: true }
   ],
 
-  // Будний скелет (пн–пт, включая праздничные дни; кроме нерабочих)
-  weekday: [
-    { t: "08:00", e: "Тренировка", k: "health" },
-    { t: "10:00", e: "Вокал", k: "skill" },
-    { t: "11:00", e: "Гитара", k: "skill" },
-    { t: "12:00", e: "Работа · до 22:00", k: "work" }
-  ],
-
-  // Выходной скелот (сб/вс)
-  weekend: [
-    { t: "08:00", e: "Тренировка", k: "health" },
-    { t: "09:30", e: "Взвешивание (суббота)", k: "health", onlyDow: 6 },
-    { t: "12:00", e: "Съёмка для канала — пачкой", k: "youtube", onlyDow: 6 },
-    { t: "14:00", e: "Монтаж — 2–3 часа (DaVinci)", k: "youtube", onlyDow: 0 },
-    { t: "23:00", e: "Вечерняя анкета", k: "anchor" }
-  ],
+  // Почасовые шаблоны дня (согласовано 31.12.2026: Пн–Пт и выходные «тот же смысл»)
+  hours: {
+    weekday: [
+      { h: 8, e: "Тренировка", k: "health" },
+      { h: 9, e: "Личное", k: "personal" },
+      { h: 10, e: "Вокал", k: "skill" },
+      { h: 11, e: "Гитара", k: "skill" },
+      { h: 12, e: "Работа", k: "work" }, { h: 13, e: "Работа", k: "work" },
+      { h: 14, e: "Работа", k: "work" }, { h: 15, e: "Работа", k: "work" },
+      { h: 16, e: "Работа", k: "work" }, { h: 17, e: "Работа", k: "work" },
+      { h: 18, e: "Работа", k: "work" }, { h: 19, e: "Работа", k: "work" },
+      { h: 20, e: "Работа", k: "work" }, { h: 21, e: "Работа", k: "work" },
+      { h: 22, e: "Личное", k: "personal" },
+      { h: 23, e: "Личное", k: "personal" }
+    ],
+    weekend: [
+      { h: 8, e: "Тренировка", k: "health" },
+      { h: 9, e: "Взвешивание", k: "health", onlyDow: 6 },
+      { h: 12, e: "Съёмка для канала", k: "youtube", onlyDow: 6 },
+      { h: 14, e: "Монтаж (DaVinci)", k: "youtube", onlyDow: 0 },
+      { h: 23, e: "Вечерняя анкета", k: "anchor" }
+    ]
+  },
 
   // Ученики по дням недели (0 = воскресенье … 6 = суббота)
   weekly: {
@@ -452,18 +460,20 @@ const boardH = PADY + maxColH + 24;
 const colX = m => PADX + m * (COLW + COLGAP);
 
 /* ================= маркеры дня ================= */
-const PRIO = { deadline:9, course:8, lesson:7, youtube:6, health:5, work:4, skill:3, personal:2, anchor:1 };
-function badgeKind(i){
-  const ds = dstr(i);
-  let best = null, bp = -1;
-  (eventMap[ds] || []).forEach(e => { if((PRIO[e.k] || 0) > bp){ bp = PRIO[e.k] || 0; best = e.k; } });
-  if(!noworkSet.has(ds)){
-    (D.weekly[String(dowOf(i))] || []).forEach(e => {
-      if(!(e.pause && ds < e.pause) && (PRIO[e.k] || 0) > bp){ bp = PRIO[e.k] || 0; best = e.k; }
-    });
-  }
-  if(courseSet.has(ds) && PRIO.course > bp){ bp = PRIO.course; best = 'course'; }
-  return best;
+/* Только важное, выделяющееся из обычного дня (согласовано 31.12.2026):
+   красный — дедлайн, зелёный — здоровье/взвешивание, оранжевый — важное личное,
+   синий — обучение (края курса), фиолетовый — важное по каналу, золото — редкие якоря.
+   Уроки и обычная работа — часть дня, индикатор не нужен. */
+function collectBadges(i){
+  const ds = dstr(i), evs = eventMap[ds] || [], out = [];
+  const push = k => { if(out.length < 5 && !out.includes(k)) out.push(k); };
+  if(evs.some(e => e.k === 'deadline')) push('deadline');
+  if(evs.some(e => e.k === 'health')) push('health');
+  if(evs.some(e => e.k === 'personal')) push('personal');
+  if(evs.some(e => e.k === 'course') || courseEdgeSet.has(ds)) push('course');
+  if(evs.some(e => e.k === 'youtube')) push('youtube');
+  if(evs.some(e => e.k === 'anchor')) push('anchor');
+  return out;
 }
 function dayFlags(i){
   const ds = dstr(i);
@@ -521,8 +531,13 @@ MONTHS.forEach((name, m) => {
       if(f.course) el.classList.add('crs');
       if(f.deadl) el.classList.add('deadl');
       if(f.wt) el.classList.add('wt');
-      const bk = badgeKind(i);
-      if(bk) el.dataset.b = bk;
+      const bds = collectBadges(i);
+      if(bds.length){
+        const pill = document.createElement('i');
+        pill.className = 'bpill';
+        bds.forEach(b => { const d = document.createElement('b'); d.className = 'bd ' + b; pill.appendChild(d); });
+        el.appendChild(pill);
+      }
       el.dataset.i = i;
       let tt = WEEKD_SHORT[dowOf(i)] + ' ' + fmtDate(i);
       if(f.nowork) tt += ' · нерабочий';
@@ -604,7 +619,7 @@ function zoomBox(x, y, w, h, pad){
   ty = (sh - h * k) / 2 - y * k;
   clampPan(); apply();
 }
-function zoomMonth(m){ zoomBox(colX(m), PADY, COLW, monthColH(m), 90); renderMonth(m); }
+function zoomMonth(m){ zoomBox(colX(m), PADY, COLW, monthColH(m), window.innerWidth <= 900 ? 24 : 90); renderMonth(m); }
 function zoomSeason(s){
   const x = colX(s * 3) - 12, w = 3 * COLW + 2 * COLGAP + 24;
   zoomBox(x, PADY - 30, w, maxColH + 40, 70);
@@ -667,14 +682,31 @@ function markSel(i){
   dotEls.forEach(d => d && d.classList.remove('sel'));
   if(i != null && dotEls[i]) dotEls[i].classList.add('sel');
 }
-function daySkeleton(i){
+function hourRowsFor(i){
   const f = dayFlags(i);
   if(f.nowork) return [];
-  const dow = dowOf(i);
-  const base = (dow >= 1 && dow <= 5) ? (D.weekday || []) : (D.weekend || []);
-  const rows = base.filter(r => (r.onlyDow != null ? r.onlyDow === dow : true)).slice();
-  (D.weekly[String(dow)] || []).forEach(e => { if(!(e.pause && f.ds < e.pause)) rows.push(e); });
-  rows.sort((a, b) => a.t.localeCompare(b.t));
+  const dow = dowOf(i), wknd = (dow === 0 || dow === 6);
+  const pad2 = n => String(n).padStart(2, '0');
+  const evHour = t => { const mm = /(\d{1,2}):(\d{2})/.exec(t || ''); return mm ? +mm[1] : null; };
+  const rows = [];
+  for(let h = 8; h <= 23; h++){
+    let label, k;
+    if(wknd){
+      const t = (D.hours.weekend || []).find(x => x.h === h && (x.onlyDow == null || x.onlyDow === dow));
+      label = t ? t.e : 'Личное';
+      k = t ? t.k : 'personal';
+    } else {
+      const t = (D.hours.weekday || []).find(x => x.h === h);
+      label = t ? t.e : 'Работа';
+      k = t ? t.k : 'work';
+    }
+    const ov = [];
+    (eventMap[f.ds] || []).forEach(e => { if(evHour(e.t) === h) ov.push(e); });
+    (D.weekly[String(dow)] || []).forEach(e => { if(!(e.pause && f.ds < e.pause) && evHour(e.t) === h) ov.push(e); });
+    if(ov.length){ label = ov.map(o => o.e).join(' · '); k = ov[0].k; }
+    rows.push({ t: pad2(h) + ':00–' + pad2((h + 1) % 24) + ':00', e: label, k });
+  }
+  rows.push({ t: '00:00–08:00', e: 'Сон', k: 'sleep' });
   return rows;
 }
 function renderDay(i){
@@ -682,7 +714,7 @@ function renderDay(i){
   const f = dayFlags(i);
   const dow = dowOf(i);
   const evs = eventMap[f.ds] || [];
-  const rows = daySkeleton(i);
+  const rows = hourRowsFor(i);
   const cr = D.courses.find(c => f.ds >= c.start && f.ds <= c.end);
 
   let chips = '';
@@ -696,13 +728,12 @@ function renderDay(i){
   let h = '<h2>' + WEEKD[dow] + '</h2><p class="sub">' + fmtDate(i) + ' ' + YEAR + '</p>';
   h += '<div class="chips">' + chips + '</div>';
 
-  if(evs.length){
+  if(rows.length){
+    h += '<div class="sec">Расписание</div>';
+    rows.forEach(r => { h += '<div class="hrow' + (r.k === 'sleep' ? ' sl' : '') + '"><i class="hd ' + r.k + '"></i><span class="ht">' + r.t + '</span><span>' + esc(r.e) + '</span></div>'; });
+  } else if(evs.length){
     h += '<div class="sec">' + (KIND_LBL[evs[0].k] === 'Дедлайн' ? 'Дедлайн' : 'События') + '</div>';
     evs.forEach(e => { h += evRow(e); });
-  }
-  if(rows.length){
-    h += '<div class="sec">' + (f.nowork ? '' : 'Ритм дня') + '</div>';
-    rows.forEach(r => { h += evRow(r); });
   }
   if(!evs.length && !rows.length) h += '<div class="empty">Свободный день.</div>';
   if(noteMap[f.ds]) h += '<div class="note">' + esc(noteMap[f.ds]) + '</div>';
@@ -829,10 +860,10 @@ function renderYear(){
 }
 
 /* ================= старт ================= */
-fit();
-renderYear();
+/* на телефоне — сразу приближаем январь: годовая сетка на узком экране мелка */
+if(window.innerWidth <= 900) zoomMonth(0); else { fit(); renderYear(); }
 
-window.__app = { renderDay, renderMonth, renderSeason, renderYear, fit, zoomAt, zoomMonth, zoomSeason, dayFlags, badgeKind, dstr, boardW, boardH };
+window.__app = { renderDay, renderMonth, renderSeason, renderYear, fit, zoomAt, zoomMonth, zoomSeason, dayFlags, collectBadges, hourRowsFor, dstr, boardW, boardH };
 </script>
 </body>
 </html>
