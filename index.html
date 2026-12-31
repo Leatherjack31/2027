@@ -185,8 +185,13 @@ body::before{
 .evrow[data-k="personal"]{--kc:var(--amber)} .evrow[data-k="anchor"]{--kc:var(--gold)}
 .evrow[data-k="sleep"]{--kc:var(--paper)}
 /* почасовое расписание дня */
-.hrow{display:flex;gap:9px;align-items:flex-start;padding:5px 10px;border-radius:9px;background:rgba(255,255,255,.025);margin-bottom:4px;animation:fade .3s ease backwards}
+.hrow{display:flex;gap:9px;align-items:flex-start;padding:5px 10px;border-radius:9px;background:rgba(255,255,255,.025);margin-bottom:4px;animation:fade .3s ease backwards;position:relative}
 .hrow.sl{opacity:.7}
+/* многочасовой блок: лёгкая скобка слева объединяет часы */
+.hrow.blk{padding-left:16px}
+.hrow.blk::before{content:'';position:absolute;left:5px;top:0;bottom:0;width:2px;border-radius:2px;background:var(--mut);opacity:.55}
+.hrow.blk.b1::before{top:50%}
+.hrow.blk.be::before{bottom:50%}
 .hd{width:9px;height:9px;border-radius:50%;flex:none;margin-top:4px}
 .hd.health{background:var(--green)} .hd.personal{background:var(--amber)} .hd.skill{background:var(--blue)}
 .hd.work{background:var(--red)} .hd.lesson{background:var(--red)} .hd.deadline{background:var(--red)}
@@ -337,7 +342,7 @@ window.YEAR_DATA = {
     ],
     "4": [
       { t: "12:00", e: "Анастасия", k: "lesson" },
-      { t: "13:00", e: "Дмитрий · до 16:00", k: "lesson" },
+      { t: "15:00", dur: 3, e: "Дмитрий — урок звукорежиссуры", k: "lesson" },
       { t: "18:00", e: "Екатерина (Никита)", k: "lesson" }
     ],
     "5": [
@@ -348,14 +353,14 @@ window.YEAR_DATA = {
 
   // Разовые события и даты
   events: {
-    "2027-01-09": [ { t: "10:30", e: "Стоматолог", k: "health" } ],
+    "2027-01-09": [ { t: "10:30", dur: 2, e: "Стоматолог", k: "health" } ],
     "2027-01-10": [
       { t: "12:00", e: "Психолог", k: "health" },
       { t: "23:00", e: "Ориентир по клиенту: закрыть «Депресняк» и «Рули» (перенос на праздники, точной даты нет)", k: "deadline" }
     ],
     "2027-01-15": [ { t: "11:00", e: "МРТ и невролог — окно 11–22.01, точный день не назначен", k: "health" } ],
     "2027-01-16": [
-      { t: "10:30", e: "Стоматолог", k: "health" },
+      { t: "10:30", dur: 2, e: "Стоматолог", k: "health" },
       { t: "12:00", e: "Барбер", k: "personal" }
     ],
     "2027-01-30": [ { t: "12:00", e: "Барбер", k: "personal" } ],
@@ -741,9 +746,20 @@ function hourRowsFor(i){
   const dow = dowOf(i), wknd = (dow === 0 || dow === 6);
   const pad2 = n => String(n).padStart(2, '0');
   const evHour = t => { const mm = /(\d{1,2}):(\d{2})/.exec(t || ''); return mm ? +mm[1] : null; };
+  /* блоки дольше часа: каждый час занят, часы объединяются скобкой */
+  const spanAt = {};
+  (eventMap[f.ds] || []).concat(D.weekly[String(dow)] || []).forEach(e => {
+    if(e.pause && f.ds < e.pause) return;
+    const hh = evHour(e.t);
+    const d = e.dur || 1;
+    if(hh != null && d > 1){
+      const sp = { h0: hh, h1: Math.min(hh + d - 1, 23), e: e };
+      for(let h = sp.h0; h <= sp.h1; h++) spanAt[h] = sp;
+    }
+  });
   const rows = [];
   for(let h = 8; h <= 23; h++){
-    let label, k;
+    let label, k, blk = '';
     if(wknd){
       const t = (D.hours.weekend || []).find(x => x.h === h && (x.onlyDow == null || x.onlyDow === dow));
       label = t ? t.e : 'Личное';
@@ -754,13 +770,15 @@ function hourRowsFor(i){
       label = t ? t.e : 'Работа';
       k = t ? (t.k === 'personal' ? 'free' : t.k) : 'work';
     }
+    const sp = spanAt[h];
     const ov = [];
     (eventMap[f.ds] || []).forEach(e => { if(evHour(e.t) === h) ov.push(e); });
     (D.weekly[String(dow)] || []).forEach(e => { if(!(e.pause && f.ds < e.pause) && evHour(e.t) === h) ov.push(e); });
-    if(ov.length){ label = ov.map(o => o.e).join(' · '); k = ov[0].k; }
-    rows.push({ t: pad2(h) + ':00–' + pad2((h + 1) % 24) + ':00', e: label, k });
+    if(sp){ label = sp.e.e; k = sp.e.k; blk = h === sp.h0 ? 'b1' : (h === sp.h1 ? 'be' : 'bm'); if(ov.length) label += ' · ' + ov.map(o => o.e).join(' · '); }
+    else if(ov.length){ label = ov.map(o => o.e).join(' · '); k = ov[0].k; }
+    rows.push({ t: pad2(h) + ':00–' + pad2((h + 1) % 24) + ':00', e: label, k, blk });
   }
-  rows.push({ t: '00:00–08:00', e: 'Сон', k: 'sleep' });
+  rows.push({ t: '00:00–08:00', e: 'Сон', k: 'sleep', blk: '' });
   return rows;
 }
 function renderDay(i){
@@ -784,7 +802,7 @@ function renderDay(i){
 
   if(rows.length){
     h += '<div class="sec">Расписание</div>';
-    rows.forEach(r => { h += '<div class="hrow' + (r.k === 'sleep' ? ' sl' : '') + '"><i class="hd ' + r.k + '"></i><span class="ht">' + r.t + '</span><span>' + esc(r.e) + '</span></div>'; });
+    rows.forEach(r => { h += '<div class="hrow' + (r.k === 'sleep' ? ' sl' : '') + (r.blk ? ' blk ' + r.blk : '') + '"><i class="hd ' + r.k + '"></i><span class="ht">' + r.t + '</span><span>' + esc(r.e) + '</span></div>'; });
     const untimed = evs.filter(e => !e.t);
     if(untimed.length){
       h += '<div class="sec">События дня</div>';
@@ -796,10 +814,6 @@ function renderDay(i){
   }
   if(!evs.length && !rows.length) h += '<div class="empty">Свободный день.</div>';
   if(noteMap[f.ds]) h += '<div class="note">' + esc(noteMap[f.ds]) + '</div>';
-  /* четверг до 12.01: конфликт 13:00 */
-  if(dow === 4 && f.ds <= '2027-01-12' && !noteMap[f.ds]){
-    h += '<div class="note">Конфликт: четверг 13:00 занят одновременно Дмитрием и (с 12.01) Натальей (Иван). Решение — до 12.01.</div>';
-  }
   const rv = REV.daily[f.ds];
   if(rv){
     h += '<div class="sec">Вечерняя анкета</div><div class="rev">';
