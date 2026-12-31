@@ -884,6 +884,7 @@ function renderDay(i){
     h += '<div class="sec">Расписание</div>';
     rows.forEach(r => { h += '<div class="hrow' + (r.k === 'sleep' ? ' sl' : '') + (r.blk ? ' blk ' + r.blk : '') + (r.ev ? ' ev' : '') + (r.ovr ? ' ovr' : '') + '"><i class="hd ' + r.k + '"></i><span class="ht">' + r.t + '</span><span>' + esc(r.e) + '</span></div>'; });
     if(ED && ED.ds === f.ds) h += editBoxHtml();
+    if(OVR.days[f.ds]) h += '<div class="erow"><button id="dcopy" class="tbtn">Скопировать правки дня для Моно</button></div>';
     const untimed = evs.filter(e => !e.t);
     if(untimed.length){
       h += '<div class="sec">События дня</div>';
@@ -916,6 +917,13 @@ function renderDay(i){
     const ce = document.getElementById('eclear'); if(ce) ce.addEventListener('click', clearEdit);
     const cn = document.getElementById('ecancel'); if(cn) cn.addEventListener('click', () => { ED = null; renderDay(curDay); });
   }
+  const dc = document.getElementById('dcopy');
+  if(dc) dc.addEventListener('click', () => {
+    const d = OVR.days[f.ds];
+    if(!d) return;
+    const lines = Object.keys(d).sort((a, b) => a - b).map(hh => f.ds + ' ' + String(hh).padStart(2, '0') + ':00 [' + (KIND_LBL[d[hh].k] || d[hh].k) + '] ' + d[hh].t);
+    copyText('Правки расписания для Моно:\n' + lines.join('\n'));
+  });
 
   const m = new Date(d0 + i * MS_DAY).getUTCMonth();
   setCrumbs([
