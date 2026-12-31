@@ -76,13 +76,15 @@ body::before{
 #ctrl button.tbtn{width:auto;padding:0 10px;font-size:12px;font-weight:600}
 #ovl{position:fixed;inset:0;background:rgba(5,7,10,.6);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:60}
 #ovl.open{display:flex}
-#modal{width:min(560px,92vw);max-height:82vh;overflow:auto;background:var(--bg1);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+#modal{width:min(560px,92vw);max-height:82vh;overflow:auto;background:var(--bg1);border:1px solid var(--line);border-radius:14px;padding:16px 18px;font-size:13px;line-height:1.5}
+#mbody ::placeholder{color:var(--faint)}
 #mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 #mtitle{font-size:15px;font-weight:800}
 #mx{background:none;border:none;color:var(--mut);font-size:15px;cursor:pointer}
 #mbody textarea{width:100%;min-height:90px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:9px;color:var(--tx);font:500 13px 'ManropeX',sans-serif;padding:9px 10px;resize:vertical;box-sizing:border-box}
 .erow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
 .nrow{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--hair);border-radius:11px;padding:9px 12px;margin:7px 0}
+.trow{background:var(--card);border:1px solid var(--hair);border-left:3px solid var(--amber);border-radius:11px;padding:9px 12px;margin:7px 0;font-size:13px;line-height:1.45}
 .nd{flex:none;font-size:10.5px;font-weight:800;color:var(--faint);border:1px solid var(--hair);border-radius:7px;padding:2px 6px;margin-top:1px}
 .nt{font-size:13px;line-height:1.45}
 /* ---------- сцена ---------- */
@@ -144,7 +146,7 @@ body::before{
 .day.wknd{background:#232933}
 .day.holi{box-shadow:inset 0 0 0 1.8px rgba(214,188,120,.95)}
 .day.nowork{border-radius:7px;background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1.6px rgba(255,255,255,.55)}
-.day.crs{box-shadow:inset 0 0 0 1.8px rgba(178,156,220,.95)}
+.day.crs{box-shadow:inset 0 0 0 1.8px rgba(110,168,255,.95)}
 .day.deadl{background:#7a443c;box-shadow:inset 0 0 0 1.8px rgba(224,124,108,.95)}
 /* индикаторы важного (только выделяющееся из обычного дня; согласовано 31.12.2026):
    красный — дедлайн · зелёный — здоровье/взвешивание · оранжевый — важное личное
@@ -211,6 +213,7 @@ body::before{
 .hd.health{background:var(--green)} .hd.personal{background:var(--amber)} .hd.skill{background:var(--blue)}
 .hd.work{background:var(--red)} .hd.lesson{background:var(--red)} .hd.deadline{background:var(--red)}
 .hd.course{background:var(--blue)} .hd.youtube{background:var(--violet)} .hd.anchor{background:var(--gold)}
+.hd.practice{background:var(--blue)}
 .hd.sleep{background:var(--paper)} .hd.free{background:var(--yellow)}
 .ht{color:var(--mut);font-size:11px;width:86px;flex:none;font-variant-numeric:tabular-nums;padding-top:1px}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:6px 0 4px}
@@ -232,7 +235,7 @@ body::before{
   .day{box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);transition:none}
   .day.holi{box-shadow:inset 0 0 0 1.8px rgba(214,188,120,.95)}
   .day.nowork{box-shadow:inset 0 0 0 1.6px rgba(255,255,255,.55)}
-  .day.crs{box-shadow:inset 0 0 0 1.8px rgba(178,156,220,.95)}
+  .day.crs{box-shadow:inset 0 0 0 1.8px rgba(110,168,255,.95)}
   .day.deadl{box-shadow:inset 0 0 0 1.8px rgba(224,124,108,.95)}
   .day.sel{animation:none;box-shadow:0 0 0 2.5px #fff}
   .bpill b{animation:none}
@@ -451,9 +454,10 @@ window.YEAR_DATA = {
   // Дела без дат — видны в панели каждого месяца, секция «Дела без дат»
   inbox: [
     "Записаться: МРТ позвоночника + челюстного сустава, невролог — дат нет",
+    "Разобраться на складе",
+    "Ремонт: ноутбук №1, ноутбук №2, Беренжер №1 и №2 (первая комната)",
     "Взять телефон Елены и Натальи (Иван)",
-    "Параметры блога — не определены",
-    "Партнёрство Musicheads: 1–2 сильных кейса + аппарат, demo для реги"
+    "Параметры блога — не определены"
   ]
 };
 
@@ -703,8 +707,9 @@ function zoomBox(x, y, w, h, pad){
   ty = (sh - h * k) / 2 - y * k;
   clampPan(); apply();
 }
-function zoomMonth(m){ zoomBox(colX(m), PADY, COLW, monthColH(m), window.innerWidth <= 900 ? 24 : 90); renderMonth(m); }
+function zoomMonth(m){ zoomBox(colX(m), PADY, COLW, monthColH(m), window.innerWidth <= 900 ? 24 : 90); renderMonth(m); openSide(); }
 function zoomSeason(s){
+  openSide();
   const [m0, m1] = SEASON_MONTHS[s];
   const x = colX(m0) - 7, w = (m1 - m0 + 1) * COLW + (m1 - m0) * COLGAP + 14;
   zoomBox(x, PADY - 30, w, maxColH + 40, 70);
@@ -941,7 +946,7 @@ function closeModal(){ if(ovl) ovl.classList.remove('open'); }
 /* ---------- быстрый блокнот ---------- */
 function openNotes(){
   let h = '<textarea id="narea" placeholder="Записать мысль, встречу, дело…"></textarea>' +
-    '<div class="erow"><button id="nadd" class="tbtn">Добавить</button>' +
+    '<div class="erow"><button id="nadd" class="tbtn pri">Добавить</button>' +
     '<button id="ncopy" class="tbtn">Скопировать</button>' +
     (NOTES.length ? '<button id="nclear" class="tbtn">Очистить</button>' : '') + '</div>';
   if(NOTES.length){
@@ -1025,7 +1030,7 @@ function renderMonth(m){
   if(!any) h += '<div class="empty">Разовых событий нет — ритм по расписанию.</div>';
   if(D.inbox && D.inbox.length){
     h += '<div class="sec">Дела без дат</div>';
-    D.inbox.forEach(t => { h += '<div class="evrow" data-k="personal"><span class="tm">·</span><span class="tx">' + esc(t) + '</span></div>'; });
+    D.inbox.forEach(t => { h += '<div class="trow">' + esc(t) + '</div>'; });
   }
   panel.innerHTML = h;
   setCrumbs([
