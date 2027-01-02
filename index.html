@@ -212,6 +212,11 @@ body::before{
 .evrow[data-k="personal"]{--kc:var(--amber)} .evrow[data-k="anchor"]{--kc:var(--gold)}
 .evrow[data-k="sleep"]{--kc:var(--paper)}
 /* почасовое расписание дня */
+.qmark{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--faint);font:700 10px 'ManropeX',sans-serif;cursor:pointer;margin-left:6px;flex:none;vertical-align:1px}
+.qmark:hover{background:rgba(255,255,255,.16);color:var(--tx)}
+.msec{font:800 10px 'ManropeX',sans-serif;color:var(--faint);text-transform:uppercase;letter-spacing:.09em;margin:13px 0 4px}
+.msec:first-child{margin-top:0}
+.minf{white-space:pre-line;font:500 13px/1.6 'ManropeX',sans-serif;color:var(--tx)}
 .hrow{display:flex;gap:9px;align-items:flex-start;padding:5px 10px;border-radius:9px;background:rgba(255,255,255,.025);margin-bottom:4px;animation:fade .3s ease backwards;position:relative}
 .hrow.sl{opacity:.7}
 /* строка с записью (встреча, урок, блок) — лёгкое отделение от фона */
@@ -283,6 +288,7 @@ body::before{
     <span class="lg"><span class="sw s"></span>сон · резерв</span>
   </div>
   <div id="ctrl">
+    <button id="bFit" class="tbtn" title="Форма: план, рацион, вес"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg></button>
     <button id="bNotes" class="tbtn" title="Быстрый блокнот">Блокнот</button>
     <button id="mnav" title="Панель">☰</button>
     <button id="zout" title="Меньше">−</button>
@@ -478,7 +484,51 @@ window.YEAR_DATA = {
     "Ремонт: ноутбук №1, ноутбук №2, Беренжер №1 и №2 (первая комната)",
     "Взять телефон Елены и Натальи (Иван)",
     "Параметры блога — не определены"
-  ]
+  ],
+
+  // Форма: вес, план тренировок, рацион (Константин, 02.01.2027). Кнопка-гантель на верхней панели.
+  fitness: {
+    weight: "150 кг",
+    weightNote: "02.01.2027; перед праздниками было 147",
+    plan:
+      "Пн/Ср/Пт — полная тренировка:\n" +
+      "СС1: присед 3×12, махи 3×12\n" +
+      "СС2: жим 3×12, молотки 3×12\n" +
+      "СС3: тяга в наклоне 3×12, трицепс над головой 3×12\n" +
+      "СС4: планка 3×1 мин, стульчик 3×1 мин\n" +
+      "СС5: лодочки 3×1 мин, предплечья 3×1 мин\n" +
+      "Вт/Чт/Сб/Вс — лёгкий день: прогулка 30–40 мин + статика (планка, стульчик, лодочки по 3×1 мин)\n" +
+      "Прогрессия: когда 3×12 легко — поднимать вес гантелей, веса записывать.",
+    ration:
+      "4 одинаковых приёма в день:\n" +
+      "• Гречка 75 г (сухой вес)\n" +
+      "• Куриная грудка 150 г (сырой вес), аэрогриль, 1 ст. л. масла\n" +
+      "• ½ яйца\n" +
+      "• Зелёный лук + ¼ репчатой луковицы\n" +
+      "• Соус Mr. Djemius: терияки или барбекю\n" +
+      "Утро натощак: вода + ½ ч. л. йодированной соли + сок одного апельсина.\n" +
+      "На день ~2445 ккал: белки ~192 г, жиры ~87 г, углеводы ~244 г, клетчатка ~30 г."
+  },
+
+  // Раскрываемые описания для записей расписания: подпись записи → ключ блока в infoBlocks.
+  // Механика общая: любая запись, указанная здесь, получает «?» в панели дня.
+  entryInfo: {
+    "Тренировка": "train"
+  },
+  infoBlocks: {
+    trainFull:
+      "Полная тренировка (Пн/Ср/Пт):\n" +
+      "СС1: присед 3×12, махи 3×12\n" +
+      "СС2: жим 3×12, молотки 3×12\n" +
+      "СС3: тяга в наклоне 3×12, трицепс над головой 3×12\n" +
+      "СС4: планка 3×1 мин, стульчик 3×1 мин\n" +
+      "СС5: лодочки 3×1 мин, предплечья 3×1 мин\n\n" +
+      "Когда 3×12 даётся легко — поднимать вес гантелей.",
+    trainLight:
+      "Лёгкий день (Вт/Чт/Сб/Вс):\n" +
+      "Прогулка 30–40 мин.\n" +
+      "Статика: планка 3×1 мин, стульчик 3×1 мин, лодочки 3×1 мин."
+  }
 };
 
 </script>
@@ -928,7 +978,11 @@ function renderDay(i){
 
   if(rows.length){
     h += '<div class="sec">Расписание</div>';
-    rows.forEach(r => { h += '<div class="hrow' + (r.k === 'sleep' ? ' sl' : '') + (r.blk ? ' blk ' + r.blk : '') + (r.ev ? ' ev' : '') + '"><i class="hd ' + r.k + '"></i><span class="ht">' + r.t + '</span><span>' + esc(r.e) + '</span></div>'; });
+    rows.forEach(r => {
+      const infoKey = (D.entryInfo || {})[r.e];
+      const q = infoKey ? ' <span class="qmark" title="Описание" onclick="showEntryInfo(\'' + infoKey + '\',\'' + f.ds + '\')">?</span>' : '';
+      h += '<div class="hrow' + (r.k === 'sleep' ? ' sl' : '') + (r.blk ? ' blk ' + r.blk : '') + (r.ev ? ' ev' : '') + '"><i class="hd ' + r.k + '"></i><span class="ht">' + r.t + '</span><span>' + esc(r.e) + q + '</span></div>';
+    });
     const untimed = evs.filter(e => !e.t);
     if(untimed.length){
       h += '<div class="sec">События дня</div>';
@@ -1026,6 +1080,27 @@ function openNotes(){
 }
 
 const bn = document.getElementById('bNotes'); if(bn) bn.addEventListener('click', openNotes);
+
+/* ---------- форма: план, рацион, вес + раскрываемые описания ---------- */
+function resolveInfo(key, ds){
+  if(key === 'train'){
+    const dow = new Date(ds + 'T12:00:00').getDay();
+    return (dow === 1 || dow === 3 || dow === 5) ? D.infoBlocks.trainFull : D.infoBlocks.trainLight;
+  }
+  return (D.infoBlocks || {})[key] || '';
+}
+window.showEntryInfo = function(key, ds){
+  const txt = resolveInfo(key, ds);
+  if(txt) showModal('Описание', '<div class="minf">' + esc(txt) + '</div>');
+};
+function openFit(){
+  const F = D.fitness || {};
+  let h = '<div class="msec">Текущий вес</div><div class="minf"><b>' + esc(F.weight || '—') + '</b>' + (F.weightNote ? ' · ' + esc(F.weightNote) : '') + '</div>';
+  h += '<div class="msec">План тренировок</div><div class="minf">' + esc(F.plan || '') + '</div>';
+  h += '<div class="msec">Рацион</div><div class="minf">' + esc(F.ration || '') + '</div>';
+  showModal('Форма', h);
+}
+const bf = document.getElementById('bFit'); if(bf) bf.addEventListener('click', openFit);
 const mx = document.getElementById('mx'); if(mx) mx.addEventListener('click', closeModal);
 if(ovl) ovl.addEventListener('click', e => { if(e.target === ovl) closeModal(); });
 
