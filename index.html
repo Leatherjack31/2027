@@ -214,9 +214,24 @@ body::before{
 /* почасовое расписание дня */
 .qmark{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--faint);font:700 10px 'ManropeX',sans-serif;cursor:pointer;margin-left:6px;flex:none;vertical-align:1px}
 .qmark:hover{background:rgba(255,255,255,.16);color:var(--tx)}
-.msec{font:800 10px 'ManropeX',sans-serif;color:var(--faint);text-transform:uppercase;letter-spacing:.09em;margin:13px 0 4px}
+.msec{font:800 10px 'ManropeX',sans-serif;color:var(--faint);text-transform:uppercase;letter-spacing:.09em;margin:15px 0 6px}
 .msec:first-child{margin-top:0}
 .minf{white-space:pre-line;font:500 13px/1.6 'ManropeX',sans-serif;color:var(--tx)}
+.fvw{display:flex;align-items:baseline;gap:9px;padding:10px 13px;border-radius:11px;background:rgba(127,208,140,.08);box-shadow:inset 0 0 0 1px rgba(127,208,140,.25);margin-bottom:2px}
+.fvw .w{font:800 24px/1 'ManropeX',sans-serif;color:#7fd08c}
+.fvw .n{font:500 11px/1.4 'ManropeX',sans-serif;color:var(--faint)}
+.ssrow{display:flex;gap:9px;align-items:baseline;padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.06)}
+.ssrow:last-child{border-bottom:0}
+.ssrow .ss{font:800 11px 'ManropeX',sans-serif;color:#8fb7ff;flex:none;width:32px}
+.ssrow .ex{font:500 13px/1.5 'ManropeX',sans-serif;color:var(--tx)}
+.fvlist{margin:0;padding:0;list-style:none}
+.fvlist li{display:flex;gap:8px;padding:3px 0;font:500 13px/1.5 'ManropeX',sans-serif;color:var(--tx)}
+.fvlist li::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--mut);flex:none;margin-top:7px}
+.fvnote{font:500 12px/1.55 'ManropeX',sans-serif;color:var(--faint);margin-top:7px;white-space:pre-line}
+.fvj{display:flex;gap:9px;padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.06)}
+.fvj:last-child{border-bottom:0}
+.fvj .d{font:800 11px 'ManropeX',sans-serif;color:#d6bc78;flex:none}
+.fvj .t{font:500 13px/1.5 'ManropeX',sans-serif;color:var(--tx);white-space:pre-line}
 .hrow{display:flex;gap:9px;align-items:flex-start;padding:5px 10px;border-radius:9px;background:rgba(255,255,255,.025);margin-bottom:4px;animation:fade .3s ease backwards;position:relative}
 .hrow.sl{opacity:.7}
 /* строка с записью (встреча, урок, блок) — лёгкое отделение от фона */
@@ -289,7 +304,7 @@ body::before{
   </div>
   <div id="ctrl">
     <button id="bFit" class="tbtn" title="Форма: план, рацион, вес"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg></button>
-    <button id="bNotes" class="tbtn" title="Быстрый блокнот">Блокнот</button>
+    <button id="bNotes" class="tbtn" title="Быстрый блокнот"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
     <button id="mnav" title="Панель">☰</button>
     <button id="zout" title="Меньше">−</button>
     <button id="zhome" title="Весь год">⌂</button>
@@ -486,28 +501,28 @@ window.YEAR_DATA = {
     "Параметры блога — не определены"
   ],
 
-  // Форма: вес, план тренировок, рацион (Константин, 02.01.2027). Кнопка-гантель на верхней панели.
+  // Форма: вес, план тренировок, рацион, спортивный журнал (Константин, 02.01.2027).
+  // Кнопка-гантель на верхней панели. Журнал: Константин присылает результаты — Моно дописывает сюда.
   fitness: {
     weight: "150 кг",
     weightNote: "02.01.2027; перед праздниками было 147",
-    plan:
-      "Пн/Ср/Пт — полная тренировка:\n" +
-      "СС1: присед 3×12, махи 3×12\n" +
-      "СС2: жим 3×12, молотки 3×12\n" +
-      "СС3: тяга в наклоне 3×12, трицепс над головой 3×12\n" +
-      "СС4: планка 3×1 мин, стульчик 3×1 мин\n" +
-      "СС5: лодочки 3×1 мин, предплечья 3×1 мин\n" +
-      "Вт/Чт/Сб/Вс — лёгкий день: прогулка 30–40 мин + статика (планка, стульчик, лодочки по 3×1 мин)\n" +
-      "Прогрессия: когда 3×12 легко — поднимать вес гантелей, веса записывать.",
-    ration:
-      "4 одинаковых приёма в день:\n" +
-      "• Гречка 75 г (сухой вес)\n" +
-      "• Куриная грудка 150 г (сырой вес), аэрогриль, 1 ст. л. масла\n" +
-      "• ½ яйца\n" +
-      "• Зелёный лук + ¼ репчатой луковицы\n" +
-      "• Соус Mr. Djemius: терияки или барбекю\n" +
-      "Утро натощак: вода + ½ ч. л. йодированной соли + сок одного апельсина.\n" +
-      "На день ~2445 ккал: белки ~192 г, жиры ~87 г, углеводы ~244 г, клетчатка ~30 г."
+    planFull: [
+      { ss: "СС1", items: ["Присед 3×12", "Махи 3×12"] },
+      { ss: "СС2", items: ["Жим 3×12", "Молотки 3×12"] },
+      { ss: "СС3", items: ["Тяга в наклоне 3×12", "Трицепс над головой 3×12"] },
+      { ss: "СС4", items: ["Планка 3×1 мин", "Стульчик 3×1 мин"] },
+      { ss: "СС5", items: ["Лодочки 3×1 мин", "Предплечья 3×1 мин"] }
+    ],
+    planLight: "Прогулка 30–40 мин. Статика: планка 3×1 мин, стульчик 3×1 мин, лодочки 3×1 мин.",
+    ration: [
+      "Гречка 75 г (сухой вес)",
+      "Куриная грудка 150 г (сырой вес), аэрогриль, 1 ст. л. масла",
+      "½ яйца",
+      "Зелёный лук + ¼ репчатой луковицы",
+      "Соус Mr. Djemius: терияки или барбекю"
+    ],
+    rationNote: "Утро натощак: вода + ½ ч. л. йодированной соли + сок одного апельсина. На день ~2445 ккал: белки ~192 г, жиры ~87 г, углеводы ~244 г, клетчатка ~30 г.",
+    journal: []
   },
 
   // Раскрываемые описания для записей расписания: подпись записи → ключ блока в infoBlocks.
@@ -1095,9 +1110,20 @@ window.showEntryInfo = function(key, ds){
 };
 function openFit(){
   const F = D.fitness || {};
-  let h = '<div class="msec">Текущий вес</div><div class="minf"><b>' + esc(F.weight || '—') + '</b>' + (F.weightNote ? ' · ' + esc(F.weightNote) : '') + '</div>';
-  h += '<div class="msec">План тренировок</div><div class="minf">' + esc(F.plan || '') + '</div>';
-  h += '<div class="msec">Рацион</div><div class="minf">' + esc(F.ration || '') + '</div>';
+  let h = '<div class="msec">Текущий вес</div><div class="fvw"><span class="w">' + esc(F.weight || '—') + '</span><span class="n">' + esc(F.weightNote || '') + '</span></div>';
+  if(F.planFull && F.planFull.length){
+    h += '<div class="msec">Тренировка · Пн/Ср/Пт</div>';
+    F.planFull.forEach(ss => { h += '<div class="ssrow"><span class="ss">' + esc(ss.ss) + '</span><span class="ex">' + esc(ss.items.join(' · ')) + '</span></div>'; });
+  }
+  if(F.planLight) h += '<div class="msec">Лёгкий день · Вт/Чт/Сб/Вс</div><div class="minf">' + esc(F.planLight) + '</div>';
+  if(F.ration && F.ration.length){
+    h += '<div class="msec">Рацион · 4 приёма в день</div><ul class="fvlist">' + F.ration.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+    if(F.rationNote) h += '<div class="fvnote">' + esc(F.rationNote) + '</div>';
+  }
+  h += '<div class="msec">Спортивный журнал</div>';
+  if(F.journal && F.journal.length){
+    F.journal.forEach(j => { h += '<div class="fvj"><span class="d">' + esc(j.d) + '</span><span class="t">' + esc(j.t) + '</span></div>'; });
+  } else h += '<div class="fvnote">Записей пока нет. Присылайте результаты тренировок Моно — она внесёт.</div>';
   showModal('Форма', h);
 }
 const bf = document.getElementById('bFit'); if(bf) bf.addEventListener('click', openFit);
@@ -1245,7 +1271,7 @@ function startView(){
 }
 startView();
 
-window.__app = { renderDay, renderMonth, renderSeason, renderYear, fit, zoomAt, zoomMonth, zoomSeason, dayFlags, collectBadges, hourRowsFor, dstr, boardW, boardH, openNotes, closeModal };
+window.__app = { renderDay, renderMonth, renderSeason, renderYear, fit, zoomAt, zoomMonth, zoomSeason, dayFlags, collectBadges, hourRowsFor, dstr, boardW, boardH, openNotes, openFit, closeModal };
 </script>
 </body>
 </html>
