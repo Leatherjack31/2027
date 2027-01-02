@@ -316,6 +316,11 @@ window.YEAR_DATA = {
   // Остальные праздники — рабочие дни, лишь с пометкой.
   nowork: ["2027-01-01", "2027-05-01", "2027-05-09", "2027-12-31"],
 
+  // Рабочие субботы/воскресенья — идут по будничному графику (Константин, 02.01.2027).
+  workdays: ["2027-01-09"],
+  // Из них — полностью рабочие: личные блоки тоже становятся работой (Константин, 02.01.2027).
+  workdaysFull: ["2027-01-09"],
+
   // Окна риска диеты = нерабочие дни (столы, сбитый режим).
   riskWindows: [
     { start: "2027-01-01", end: "2027-01-01", label: "Новый год" },
@@ -583,7 +588,7 @@ function dayFlags(i){
     ds,
     today: ds === ts,
     past: ds < ts,
-    wknd: dowOf(i) === 0 || dowOf(i) === 6,
+    wknd: (dowOf(i) === 0 || dowOf(i) === 6) && !(D.workdays || []).includes(ds),
     holi: holidaySet.has(ds) && !noworkSet.has(ds),
     nowork: noworkSet.has(ds),
     risk: riskSet.has(ds),
@@ -862,7 +867,8 @@ function markSel(i){
 function hourRowsFor(i){
   const f = dayFlags(i);
   if(f.nowork) return [];
-  const dow = dowOf(i), wknd = (dow === 0 || dow === 6);
+  const dow = dowOf(i), wknd = (dow === 0 || dow === 6) && !(D.workdays || []).includes(f.ds);
+  const fullWork = (D.workdaysFull || []).includes(f.ds);
   const pad2 = n => String(n).padStart(2, '0');
   const evHour = t => { const mm = /(\d{1,2}):(\d{2})/.exec(t || ''); return mm ? +mm[1] : null; };
   /* блоки дольше часа: каждый час занят, часы объединяются скобкой */
@@ -893,6 +899,7 @@ function hourRowsFor(i){
     const ov = [];
     (eventMap[f.ds] || []).forEach(e => { if(evHour(e.t) === h) ov.push(e); });
     (D.weekly[String(dow)] || []).forEach(e => { if(!(e.pause && f.ds < e.pause) && evHour(e.t) === h) ov.push(e); });
+    if(fullWork && k === 'free' && !sp && !ov.length){ label = 'Работа'; k = 'work'; }
     if(sp){
       label = sp.e.e; k = sp.e.k; blk = h === sp.h0 ? 'b1' : (h === sp.h1 ? 'be' : 'bm'); ev = true;
       const rest = ov.filter(o => o !== sp.e);
