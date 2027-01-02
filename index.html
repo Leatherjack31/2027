@@ -763,7 +763,7 @@ stage.addEventListener('pointerdown', e => {
     const [a, b] = [...pts.values()];
     const r = stage.getBoundingClientRect();
     const mid = midOf(a, b);
-    pinch = { d: distOf(a, b), cx: mid.x - r.left, cy: mid.y - r.top };
+    pinch = { d: distOf(a, b), cx: mid.x - r.left, cy: mid.y - r.top, mid };
     drag = null;
   } else {
     drag = { x: e.clientX, y: e.clientY, tx, ty };
@@ -779,6 +779,10 @@ window.addEventListener('pointermove', e => {
       const d = distOf(a, b);
       if(d > 0 && pinch.d > 0) zoomAt(pinch.cx, pinch.cy, d / pinch.d);
       pinch.d = d;
+      const mid = midOf(a, b);
+      tx += mid.x - pinch.mid.x; ty += mid.y - pinch.mid.y;
+      pinch.mid = mid;
+      clampPan(); apply();
     }
     return;
   }
